@@ -555,6 +555,8 @@ Replace:
 
 - `REPLACE_WITH_PASSWORD_HASH` with the generated password hash.
 - `REPLACE_WITH_SSH_PUBLIC_KEY` with the complete SSH public key.
+ 
+#### Attach Without Wiping
 
 ```yaml
 #cloud-config
@@ -618,7 +620,172 @@ autoinstall:
 
       - id: disk-ssd
         type: disk
-        path: /dev/vda
+        match:
+          serial: dev-os
+        ptable: gpt
+        wipe: superblock-recursive
+        preserve: false
+        grub_device: false
+
+      # EFI system partition (1 GiB)
+
+      - id: partition-efi
+        type: partition
+        device: disk-ssd
+        number: 1
+        size: 1G
+        flag: boot
+        grub_device: true
+        preserve: false
+
+      - id: format-efi
+        type: format
+        volume: partition-efi
+        fstype: fat32
+
+      # Root partition (remaining SSD space)
+
+      - id: partition-root
+        type: partition
+        device: disk-ssd
+        number: 2
+        size: -1
+        preserve: false
+
+      - id: format-root
+        type: format
+        volume: partition-root
+        fstype: ext4
+        label: dev-root
+
+      - id: mount-root
+        type: mount
+        device: format-root
+        path: /
+
+      - id: mount-efi
+        type: mount
+        device: format-efi
+        path: /boot/efi
+
+      # =====================================
+      # HDD
+      # Persistent user data - DO NOT WIPE
+      # =====================================
+
+      - id: disk-hdd
+        type: disk
+        match:
+          serial: dev-data
+        ptable: gpt
+        preserve: true
+        grub_device: false
+
+      - id: partition-home
+        type: partition
+        device: disk-hdd
+        number: 1
+        size: -1
+        preserve: true
+
+      - id: format-home
+        type: format
+        volume: partition-home
+        fstype: ext4
+        preserve: true
+
+      - id: mount-home
+        type: mount
+        device: format-home
+        path: /home
+
+  # -------------------------------------
+  # Guest Packages
+  # -------------------------------------
+
+  packages:
+    - qemu-guest-agent
+
+  # -------------------------------------
+  # System Services
+  # -------------------------------------
+
+  late-commands:
+    - curtin in-target -- systemctl enable qemu-guest-agent
+
+  # -------------------------------------
+  # Installation Completion
+  # -------------------------------------
+
+  shutdown: reboot
+```
+
+#### Wipe Both Virtual Disks
+
+```yaml
+#cloud-config
+autoinstall:
+  version: 1
+
+  # -------------------------------------
+  # Regional Configuration
+  # -------------------------------------
+
+  locale: en_AU.UTF-8
+
+  keyboard:
+    layout: us
+
+  timezone: Australia/Melbourne
+
+  # -------------------------------------
+  # Installer Configuration
+  # -------------------------------------
+
+  refresh-installer:
+    update: false
+
+  interactive-sections: []
+
+  # -------------------------------------
+  # User Configuration
+  # -------------------------------------
+
+  identity:
+    hostname: dev
+    realname: Development User
+    username: cmamon
+    password: 'REPLACE_WITH_PASSWORD_HASH'
+
+  # -------------------------------------
+  # SSH Configuration
+  # -------------------------------------
+
+  ssh:
+    install-server: true
+    allow-pw: false
+
+    authorized-keys:
+      - 'REPLACE_WITH_SSH_PUBLIC_KEY'
+
+  # -------------------------------------
+  # Storage Configuration
+  # -------------------------------------
+
+  storage:
+    swap:
+      size: 0
+
+    config:
+      # =====================================
+      # SSD
+      # Operating system and bootloader
+      # =====================================
+
+      - id: disk-ssd
+        type: disk
+        match:
+          serial: dev-os
         ptable: gpt
         wipe: superblock-recursive
         preserve: false
@@ -668,11 +835,13 @@ autoinstall:
       # =====================================
       # HDD
       # User home directories and development
+      # WARNING: EXISTING DATA WILL BE ERASED
       # =====================================
 
       - id: disk-hdd
         type: disk
-        path: /dev/vdb
+        match:
+          serial: dev-data
         ptable: gpt
         wipe: superblock-recursive
         preserve: false
@@ -718,10 +887,6 @@ autoinstall:
 
   shutdown: reboot
 ```
-
-> **Warning:** This storage configuration automatically wipes both
-> virtual disks. Do not reuse it with virtual disk images containing
-> data that must be preserved.
 
 ### 5.6. Create the Metadata Configuration
 
@@ -800,8 +965,8 @@ sudo virt-install \
   --machine q35 \
   --boot uefi \
   --osinfo detect=on,name=ubuntu-lts-latest \
-  --disk path=/var/lib/libvirt/images/dev/system.qcow2,size=64,format=qcow2,bus=virtio,discard=unmap,cache=none \
-  --disk path=/home/libvirt/images/dev/storage.qcow2,size=500,format=qcow2,bus=virtio,cache=none \
+  --disk path=/var/lib/libvirt/images/dev/system.qcow2,size=64,format=qcow2,bus=virtio,discard=unmap,cache=none,serial=dev-os \
+  --disk path=/home/libvirt/images/dev/storage.qcow2,size=500,format=qcow2,bus=virtio,cache=none,serial=dev-data \
   --disk path=/var/lib/libvirt/images/dev/seed.iso,device=cdrom,readonly=on \
   --location /var/lib/libvirt/images/iso/ubuntu-26.04.1-live-server-amd64.iso,kernel=casper/vmlinuz,initrd=casper/initrd \
   --network network=default,model=virtio \

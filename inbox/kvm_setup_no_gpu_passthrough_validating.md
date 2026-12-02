@@ -1,9 +1,10 @@
-# KVM Setup No GPU Passthrough (Validating)
+KVM Setup No GPU Passthrough (Validating)
 
 <!-- TOC -->
 
 ## Table of Contents
 
+- [Table of Contents](#table-of-contents)
 - [1. Overview](#1-overview)
 - [2. Host Configuration](#2-host-configuration)
 - [3. Storage Configuration](#3-storage-configuration)
@@ -1628,23 +1629,6 @@ Reboot if required:
 ```bash
 sudo reboot
 ```
-
-### 10.6. Validation Checklist
-
-- [ ] KVM hardware acceleration is available.
-- [ ] The libvirt default network is active.
-- [ ] The VM uses UEFI firmware.
-- [ ] The VM has 6 vCPUs.
-- [ ] The VM has 16 GiB of memory.
-- [ ] The root filesystem resides on the SSD-backed disk.
-- [ ] The home filesystem resides on the HDD-backed disk.
-- [ ] SSH key authentication works.
-- [ ] SSH password authentication is disabled.
-- [ ] The QEMU guest agent is operational.
-- [ ] Ghostty terminal information is installed.
-- [ ] Waypipe application forwarding works.
-- [ ] Installation seed media has been ejected.
-- [ ] The guest operating system is up to date.
 
 ______________________________________________________________________
 

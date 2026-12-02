@@ -1,6 +1,7 @@
 # Setting Up the GH CLI
 
-Installing the [gh cli](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian),
+Installing the
+[gh cli](https://github.com/cli/cli/blob/trunk/docs/install_linux.md#debian),
 
 ```bash
 (type -p wget >/dev/null || (sudo apt update && sudo apt install wget -y)) \
@@ -20,8 +21,8 @@ Login,
 gh auth login
 ```
 
-
 Now setup the gh user
+
 ```bash
 gh auth setup-git
 

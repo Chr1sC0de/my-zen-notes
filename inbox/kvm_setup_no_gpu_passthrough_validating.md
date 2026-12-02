@@ -1,9 +1,30 @@
 # KVM Setup No GPU Passthrough (Validating)
 
+<!-- TOC -->
+
+## Table of Contents
+
+- [1. Overview](#1-overview)
+- [2. Host Configuration](#2-host-configuration)
+- [3. Storage Configuration](#3-storage-configuration)
+- [4. Ubuntu Server Installation Media](#4-ubuntu-server-installation-media)
+- [5. Automated VM Provisioning](#5-automated-vm-provisioning)
+- [6. Create the Development Virtual Machine](#6-create-the-development-virtual-machine)
+- [7. Network and SSH Configuration](#7-network-and-ssh-configuration)
+- [8. Ghostty Terminal Configuration](#8-ghostty-terminal-configuration)
+- [9. Waypipe Configuration](#9-waypipe-configuration)
+- [10. Post-installation Validation](#10-post-installation-validation)
+- [11. Virtual Machine Management](#11-virtual-machine-management)
+- [12. Remove the Development Virtual Machine](#12-remove-the-development-virtual-machine)
+- [13. Command Reference](#13-command-reference)
+- [14. References](#14-references)
+
+<!-- /TOC -->
+
 ## 1. Overview
 
 This guide covers the installation and configuration of an Ubuntu Server
-development virtual machine on a Pop!_OS host using QEMU/KVM and libvirt.
+development virtual machine on a Pop!\_OS host using QEMU/KVM and libvirt.
 
 The virtual machine utilises both the SSD and HDD of the host, with the
 operating system installed on the SSD and user data stored on the HDD.
@@ -14,7 +35,7 @@ The installation is automated using Ubuntu Autoinstall and cloud-init.
 
 | Component | Configuration |
 |---|---|
-| Host OS | Pop!_OS |
+| Host OS | Pop!\_OS |
 | Guest OS | Ubuntu Server 26.04.1 LTS |
 | Hypervisor | QEMU/KVM |
 | Management | libvirt |
@@ -81,13 +102,13 @@ flowchart TB
 No physical GPU is assigned to the virtual machine. Graphical applications
 can be forwarded to the host's Wayland compositor using Waypipe.
 
----
+______________________________________________________________________
 
 ## 2. Host Configuration
 
 ### 2.1. Install KVM Packages
 
-Run the following commands on the Pop!_OS host.
+Run the following commands on the Pop!\_OS host.
 
 Update the package index:
 
@@ -234,7 +255,7 @@ flowchart LR
     SSH --> APPS
 ```
 
----
+______________________________________________________________________
 
 ## 3. Storage Configuration
 
@@ -361,7 +382,7 @@ sudo mkdir -p /home/libvirt/images/dev
 Ensure the libvirt QEMU process has sufficient permissions to access
 the storage directories.
 
-On Ubuntu and Pop!_OS systems using the standard `libvirt-qemu` account:
+On Ubuntu and Pop!\_OS systems using the standard `libvirt-qemu` account:
 
 ```bash
 sudo chown libvirt-qemu:kvm /var/lib/libvirt/images/dev
@@ -400,7 +421,7 @@ df -h \
 
 Do not continue until the storage directories have been verified.
 
----
+______________________________________________________________________
 
 ## 4. Ubuntu Server Installation Media
 
@@ -449,7 +470,7 @@ Official Ubuntu releases:
 
 https://releases.ubuntu.com/
 
----
+______________________________________________________________________
 
 ## 5. Automated VM Provisioning
 
@@ -555,7 +576,7 @@ Replace:
 
 - `REPLACE_WITH_PASSWORD_HASH` with the generated password hash.
 - `REPLACE_WITH_SSH_PUBLIC_KEY` with the complete SSH public key.
- 
+
 #### Attach Without Wiping
 
 ```yaml
@@ -946,7 +967,7 @@ ls -lh /var/lib/libvirt/images/dev/seed.iso
 The seed ISO contains the autoinstall configuration and should be treated
 as a sensitive infrastructure artifact.
 
----
+______________________________________________________________________
 
 ## 6. Create the Development Virtual Machine
 
@@ -1087,7 +1108,7 @@ Disable automatic startup if required:
 sudo virsh --connect qemu:///system autostart dev --disable
 ```
 
----
+______________________________________________________________________
 
 ## 7. Network and SSH Configuration
 
@@ -1260,7 +1281,7 @@ Ensure that the chosen IP address does not conflict with another device.
 Renew the guest's DHCP lease or restart the VM, then update the SSH
 configuration with the reserved address.
 
----
+______________________________________________________________________
 
 ## 8. Ghostty Terminal Configuration
 
@@ -1316,7 +1337,7 @@ Reload the Bash configuration:
 source ~/.bashrc
 ```
 
----
+______________________________________________________________________
 
 ## 9. Waypipe Configuration
 
@@ -1506,7 +1527,7 @@ sequenceDiagram
     Guest-->>App: Deliver input
 ```
 
----
+______________________________________________________________________
 
 ## 10. Post-installation Validation
 
@@ -1625,7 +1646,7 @@ sudo reboot
 - [ ] Installation seed media has been ejected.
 - [ ] The guest operating system is up to date.
 
----
+______________________________________________________________________
 
 ## 11. Virtual Machine Management
 
@@ -1717,7 +1738,7 @@ stateDiagram-v2
     Undefined --> [*]
 ```
 
----
+______________________________________________________________________
 
 ## 12. Remove the Development Virtual Machine
 
@@ -1907,7 +1928,7 @@ flowchart TD
     CLEAN --> END
 ```
 
----
+______________________________________________________________________
 
 ## 13. Command Reference
 
@@ -1953,7 +1974,7 @@ required permissions.
 | Update packages | `sudo apt update && sudo apt upgrade -y` |
 | Reload Bash | `source ~/.bashrc` |
 
----
+______________________________________________________________________
 
 ## 14. References
 

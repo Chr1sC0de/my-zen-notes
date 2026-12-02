@@ -34,30 +34,30 @@ The installation is automated using Ubuntu Autoinstall and cloud-init.
 
 ### 1.1. Machine Specifications
 
-| Component | Configuration |
-|---|---|
-| Host OS | Pop!\_OS |
-| Guest OS | Ubuntu Server 26.04.1 LTS |
-| Hypervisor | QEMU/KVM |
-| Management | libvirt |
-| Architecture | x86_64 |
-| Machine type | Q35 |
-| Firmware | UEFI |
-| CPU | 6 vCPUs |
-| CPU mode | Host passthrough |
-| Memory | 16 GiB |
-| System disk | 64 GiB (SSD) |
-| Storage disk | 500 GiB (HDD) |
-| Disk format | QCOW2 |
-| Disk interface | VirtIO |
-| Networking | VirtIO / NAT |
-| Graphics | VirtIO / SPICE |
-| GPU passthrough | None |
-| Remote access | SSH |
-| Application forwarding | Waypipe |
-| Timezone | Australia/Melbourne |
-| Hostname | dev |
-| Username | cmamon |
+| Component              | Configuration             |
+| ---------------------- | ------------------------- |
+| Host OS                | Pop!\_OS                  |
+| Guest OS               | Ubuntu Server 26.04.1 LTS |
+| Hypervisor             | QEMU/KVM                  |
+| Management             | libvirt                   |
+| Architecture           | x86_64                    |
+| Machine type           | Q35                       |
+| Firmware               | UEFI                      |
+| CPU                    | 6 vCPUs                   |
+| CPU mode               | Host passthrough          |
+| Memory                 | 16 GiB                    |
+| System disk            | 64 GiB (SSD)              |
+| Storage disk           | 500 GiB (HDD)             |
+| Disk format            | QCOW2                     |
+| Disk interface         | VirtIO                    |
+| Networking             | VirtIO / NAT              |
+| Graphics               | VirtIO / SPICE            |
+| GPU passthrough        | None                      |
+| Remote access          | SSH                       |
+| Application forwarding | Waypipe                   |
+| Timezone               | Australia/Melbourne       |
+| Hostname               | dev                       |
+| Username               | cmamon                    |
 
 ### 1.2. System Architecture
 
@@ -100,8 +100,8 @@ flowchart TB
     end
 ```
 
-No physical GPU is assigned to the virtual machine. Graphical applications
-can be forwarded to the host's Wayland compositor using Waypipe.
+No physical GPU is assigned to the virtual machine. Graphical applications can
+be forwarded to the host's Wayland compositor using Waypipe.
 
 ______________________________________________________________________
 
@@ -136,19 +136,19 @@ sudo apt install -y \
 
 Package responsibilities:
 
-| Package | Purpose |
-|---|---|
-| qemu-kvm | Hardware-accelerated virtualisation |
+| Package               | Purpose                             |
+| --------------------- | ----------------------------------- |
+| qemu-kvm              | Hardware-accelerated virtualisation |
 | libvirt-daemon-system | Virtual machine management services |
-| libvirt-clients | Command-line management tools |
-| virt-manager | Graphical virtual machine manager |
-| virtinst | Virtual machine provisioning tools |
-| ovmf | UEFI firmware |
-| swtpm | Software TPM support, if required |
-| cpu-checker | Hardware virtualisation validation |
-| cloud-image-utils | Cloud-init seed image generation |
-| openssl | Password hash generation |
-| curl | Installation media downloads |
+| libvirt-clients       | Command-line management tools       |
+| virt-manager          | Graphical virtual machine manager   |
+| virtinst              | Virtual machine provisioning tools  |
+| ovmf                  | UEFI firmware                       |
+| swtpm                 | Software TPM support, if required   |
+| cpu-checker           | Hardware virtualisation validation  |
+| cloud-image-utils     | Cloud-init seed image generation    |
+| openssl               | Password hash generation            |
+| curl                  | Installation media downloads        |
 
 ### 2.2. Verify Hardware Virtualisation
 
@@ -165,8 +165,8 @@ INFO: /dev/kvm exists
 KVM acceleration can be used
 ```
 
-If KVM acceleration is unavailable, verify that Intel VT-x or AMD-V
-is enabled in the host's BIOS or UEFI settings.
+If KVM acceleration is unavailable, verify that Intel VT-x or AMD-V is enabled
+in the host's BIOS or UEFI settings.
 
 ### 2.3. Configure User Permissions
 
@@ -204,8 +204,8 @@ To persist this configuration, add it to `~/.bashrc`:
 echo 'export LIBVIRT_DEFAULT_URI=qemu:///system' >> ~/.bashrc
 ```
 
-All VM management commands in this guide explicitly use the system
-libvirt connection.
+All VM management commands in this guide explicitly use the system libvirt
+connection.
 
 ### 2.5. Configure the Default Network
 
@@ -227,8 +227,8 @@ Configure the network to start automatically:
 sudo virsh --connect qemu:///system net-autostart default
 ```
 
-The default libvirt network provides NAT networking, DHCP and DNS
-resolution for the virtual machine.
+The default libvirt network provides NAT networking, DHCP and DNS resolution for
+the virtual machine.
 
 ```mermaid
 flowchart LR
@@ -267,8 +267,8 @@ The host contains two physical storage devices:
 - An SSD containing the host operating system.
 - An HDD mounted directly at `/home`.
 
-The VM uses two separate virtual disk images to take advantage of both
-physical storage devices.
+The VM uses two separate virtual disk images to take advantage of both physical
+storage devices.
 
 ```mermaid
 flowchart TB
@@ -312,25 +312,25 @@ flowchart TB
 
 ### 3.2. Virtual Disk Layout
 
-| Host device | Virtual disk | Guest device | Capacity |
-|---|---|---|---|
-| SSD | system.qcow2 | /dev/vda | 64 GiB |
-| HDD | storage.qcow2 | /dev/vdb | 500 GiB |
+| Host device | Virtual disk  | Guest device | Capacity |
+| ----------- | ------------- | ------------ | -------- |
+| SSD         | system.qcow2  | /dev/vda     | 64 GiB   |
+| HDD         | storage.qcow2 | /dev/vdb     | 500 GiB  |
 
 ### 3.3. Guest Partition Layout
 
-| Device | Filesystem | Mount point | Size |
-|---|---|---|---|
-| /dev/vda1 | FAT32 | /boot/efi | 1 GiB |
-| /dev/vda2 | ext4 | / | Remaining SSD space |
-| /dev/vdb1 | ext4 | /home | Entire virtual HDD |
+| Device    | Filesystem | Mount point | Size                |
+| --------- | ---------- | ----------- | ------------------- |
+| /dev/vda1 | FAT32      | /boot/efi   | 1 GiB               |
+| /dev/vda2 | ext4       | /           | Remaining SSD space |
+| /dev/vdb1 | ext4       | /home       | Entire virtual HDD  |
 
 The virtual machine uses GPT partition tables and UEFI boot.
 
 Swap is disabled during installation.
 
-QCOW2 images are normally allocated on demand. Their configured capacity
-does not necessarily represent their initial physical storage consumption.
+QCOW2 images are normally allocated on demand. Their configured capacity does
+not necessarily represent their initial physical storage consumption.
 
 Ensure that the host has sufficient free space for both images to grow.
 
@@ -380,8 +380,8 @@ Create the HDD-backed directory:
 sudo mkdir -p /home/libvirt/images/dev
 ```
 
-Ensure the libvirt QEMU process has sufficient permissions to access
-the storage directories.
+Ensure the libvirt QEMU process has sufficient permissions to access the storage
+directories.
 
 On Ubuntu and Pop!\_OS systems using the standard `libvirt-qemu` account:
 
@@ -393,8 +393,8 @@ sudo chmod 750 /var/lib/libvirt/images/dev
 sudo chmod 750 /home/libvirt/images/dev
 ```
 
-Depending on the host configuration, AppArmor or other security policies
-may also need to permit access to the HDD-backed storage directory.
+Depending on the host configuration, AppArmor or other security policies may
+also need to permit access to the HDD-backed storage directory.
 
 ### 3.6. Validate Storage Locations
 
@@ -464,8 +464,8 @@ grep 'ubuntu-26.04.1-live-server-amd64.iso$' SHA256SUMS \
   | sha256sum --check
 ```
 
-For cryptographic verification of the publisher, also verify the
-signature of the checksum file using Ubuntu's trusted signing key.
+For cryptographic verification of the publisher, also verify the signature of
+the checksum file using Ubuntu's trusted signing key.
 
 Official Ubuntu releases:
 
@@ -479,8 +479,8 @@ ______________________________________________________________________
 
 Ubuntu Autoinstall is used to automate the operating system installation.
 
-Cloud-init provides the installation configuration through a NoCloud
-seed ISO generated using `cloud-localds`.
+Cloud-init provides the installation configuration through a NoCloud seed ISO
+generated using `cloud-localds`.
 
 ```mermaid
 flowchart TD
@@ -521,8 +521,8 @@ sudo mkdir -p /opt/libvirt/images/dev/autoinstall
 sudo chmod 700 /opt/libvirt/images/dev/autoinstall
 ```
 
-This directory contains sensitive configuration information, including
-the generated password hash.
+This directory contains sensitive configuration information, including the
+generated password hash.
 
 ### 5.3. Generate an SSH Key
 
@@ -560,8 +560,8 @@ Enter the desired password when prompted.
 
 Copy the generated hash into the autoinstall configuration.
 
-The password can be used for local console authentication and `sudo`.
-SSH password authentication will remain disabled.
+The password can be used for local console authentication and `sudo`. SSH
+password authentication will remain disabled.
 
 ### 5.5. Create the User Data Configuration
 
@@ -965,8 +965,8 @@ Verify the generated ISO:
 ls -lh /var/lib/libvirt/images/dev/seed.iso
 ```
 
-The seed ISO contains the autoinstall configuration and should be treated
-as a sensitive infrastructure artifact.
+The seed ISO contains the autoinstall configuration and should be treated as a
+sensitive infrastructure artifact.
 
 ______________________________________________________________________
 
@@ -1072,8 +1072,8 @@ flowchart TB
 
 ### 6.4. Remove the Installation Seed Media
 
-Once Ubuntu has successfully installed and booted from its system disk,
-inspect the attached devices:
+Once Ubuntu has successfully installed and booted from its system disk, inspect
+the attached devices:
 
 ```bash
 sudo virsh --connect qemu:///system domblklist dev --details
@@ -1137,8 +1137,8 @@ sudo virsh --connect qemu:///system domifaddr dev \
   --source agent
 ```
 
-If no IP address is returned, verify that the VM has completed its
-installation and that its network interface is active.
+If no IP address is returned, verify that the VM has completed its installation
+and that its network interface is active.
 
 ### 7.2. Connect to the VM
 
@@ -1169,8 +1169,8 @@ Edit the main SSH configuration:
 nvim ~/.ssh/config
 ```
 
-Ensure that the following directive appears before any general
-`Host *` configuration:
+Ensure that the following directive appears before any general `Host *`
+configuration:
 
 ```sshconfig
 Include ~/.ssh/conf.d/*.conf
@@ -1243,11 +1243,11 @@ sequenceDiagram
 
 ### 7.5. Configure a Persistent IP Address (Optional)
 
-The default libvirt network uses DHCP. The assigned IP address may
-change if the VM or its network interface is recreated.
+The default libvirt network uses DHCP. The assigned IP address may change if the
+VM or its network interface is recreated.
 
-To avoid repeatedly updating the SSH configuration, configure a DHCP
-reservation in libvirt.
+To avoid repeatedly updating the SSH configuration, configure a DHCP reservation
+in libvirt.
 
 Retrieve the VM's MAC address:
 
@@ -1263,8 +1263,8 @@ sudo virsh --connect qemu:///system net-dhcp-leases default
 sudo virsh --connect qemu:///system net-dumpxml default
 ```
 
-Add a DHCP reservation using an available address within the configured
-network subnet:
+Add a DHCP reservation using an available address within the configured network
+subnet:
 
 ```bash
 sudo virsh --connect qemu:///system net-update default \
@@ -1274,8 +1274,7 @@ sudo virsh --connect qemu:///system net-update default \
   --config
 ```
 
-Replace the MAC address and IP address placeholders with the appropriate
-values.
+Replace the MAC address and IP address placeholders with the appropriate values.
 
 Ensure that the chosen IP address does not conflict with another device.
 
@@ -1286,8 +1285,8 @@ ______________________________________________________________________
 
 ## 8. Ghostty Terminal Configuration
 
-When connecting to the development VM using Ghostty, the guest may not
-have the required terminal information installed.
+When connecting to the development VM using Ghostty, the guest may not have the
+required terminal information installed.
 
 ### 8.1. Install the Ghostty Terminfo Definition
 
@@ -1297,8 +1296,8 @@ Run the following command on the host:
 infocmp -x xterm-ghostty | ssh dev 'tic -x -'
 ```
 
-This exports the host's Ghostty terminfo definition and compiles it on
-the development VM.
+This exports the host's Ghostty terminfo definition and compiles it on the
+development VM.
 
 Verify the terminal definition:
 
@@ -1344,14 +1343,14 @@ ______________________________________________________________________
 
 ### 9.1. Overview
 
-Waypipe enables graphical Wayland applications running inside the
-development virtual machine to be displayed directly on the host.
+Waypipe enables graphical Wayland applications running inside the development
+virtual machine to be displayed directly on the host.
 
-This removes the need for a full desktop environment or dedicated
-physical GPU inside the VM.
+This removes the need for a full desktop environment or dedicated physical GPU
+inside the VM.
 
-Applications execute on the guest, while their windows are presented
-through the host's Wayland compositor.
+Applications execute on the guest, while their windows are presented through the
+host's Wayland compositor.
 
 ### 9.2. Waypipe Architecture
 
@@ -1438,8 +1437,8 @@ echo "$WAYLAND_DISPLAY"
 
 ### 9.5. Install a Test Application
 
-Install a lightweight Wayland-compatible graphical application on
-the development VM:
+Install a lightweight Wayland-compatible graphical application on the
+development VM:
 
 ```bash
 ssh -t dev 'sudo apt install -y weston'
@@ -1453,16 +1452,16 @@ Run the following command on the host:
 waypipe --no-gpu ssh dev weston-terminal
 ```
 
-A terminal window should appear on the host, while the application
-itself executes inside the development virtual machine.
+A terminal window should appear on the host, while the application itself
+executes inside the development virtual machine.
 
 The `--no-gpu` option disables Waypipe's GPU buffer handling, which is
 appropriate for a VM without dedicated GPU passthrough.
 
 ### 9.7. Software Rendering
 
-Some applications may attempt to initialise hardware-accelerated
-graphics even when a physical GPU is unavailable.
+Some applications may attempt to initialise hardware-accelerated graphics even
+when a physical GPU is unavailable.
 
 For applications using Mesa/OpenGL, software rendering can be requested
 explicitly:
@@ -1478,8 +1477,8 @@ Application-specific graphics settings may also be necessary.
 
 ### 9.8. Create a Waypipe Shell Function (Optional)
 
-To simplify launching remote graphical applications, add the following
-function to the host's `~/.bashrc`:
+To simplify launching remote graphical applications, add the following function
+to the host's `~/.bashrc`:
 
 ```bash
 devgui() {
@@ -1666,8 +1665,8 @@ sudo virsh --connect qemu:///system reboot dev
 sudo virsh --connect qemu:///system destroy dev
 ```
 
-> **Warning:** This is equivalent to abruptly disconnecting a physical
-> machine's power supply. Only use it when a graceful shutdown fails.
+> **Warning:** This is equivalent to abruptly disconnecting a physical machine's
+> power supply. Only use it when a graceful shutdown fails.
 
 This command stops the VM but does not delete its virtual disks.
 
@@ -1740,12 +1739,12 @@ The VM consists of several independent components:
 - Autoinstall configuration.
 - Host SSH configuration and keys.
 
-The autoinstall configuration and SSH keys can optionally be retained
-to allow the VM to be recreated later.
+The autoinstall configuration and SSH keys can optionally be retained to allow
+the VM to be recreated later.
 
-> **Warning:** Deleting `storage.qcow2` permanently deletes the guest's
-> `/home` filesystem, including development projects, repositories and
-> user configuration files.
+> **Warning:** Deleting `storage.qcow2` permanently deletes the guest's `/home`
+> filesystem, including development projects, repositories and user
+> configuration files.
 
 ### 12.2. Inspect the Attached Virtual Disks
 
@@ -1794,8 +1793,8 @@ sudo virsh --connect qemu:///system undefine dev \
   --snapshots-metadata
 ```
 
-This removes the VM definition without automatically deleting the
-virtual disk images.
+This removes the VM definition without automatically deleting the virtual disk
+images.
 
 ### 12.5. Remove the Virtual Disk Images
 
@@ -1817,8 +1816,8 @@ sudo rm -i -- /var/lib/libvirt/images/dev/seed.iso
 
 The `-i` option requires confirmation before each file is deleted.
 
-Explicitly deleting the known disk images avoids accidentally removing
-unrelated or shared storage.
+Explicitly deleting the known disk images avoids accidentally removing unrelated
+or shared storage.
 
 ### 12.6. Remove Empty Storage Directories
 
@@ -1827,8 +1826,8 @@ sudo rmdir /var/lib/libvirt/images/dev
 sudo rmdir /home/libvirt/images/dev
 ```
 
-Using `rmdir` rather than `rm -rf` is intentional. The command refuses
-to remove directories containing unexpected files.
+Using `rmdir` rather than `rm -rf` is intentional. The command refuses to remove
+directories containing unexpected files.
 
 ### 12.7. Remove SSH Configuration (Optional)
 
@@ -1845,8 +1844,8 @@ If the VM will be recreated, retain the dedicated SSH key pair:
 ~/.ssh/id_ed25519.pub
 ```
 
-If the VM has been recreated and its SSH host key has changed, verify
-the new host identity before removing the obsolete known-hosts entry.
+If the VM has been recreated and its SSH host key has changed, verify the new
+host identity before removing the obsolete known-hosts entry.
 
 ### 12.8. Remove the Autoinstall Configuration (Optional)
 
@@ -1918,45 +1917,44 @@ ______________________________________________________________________
 
 ### Host Commands
 
-| Operation | Command |
-|---|---|
-| Verify KVM | `kvm-ok` |
-| List VMs | `virsh list --all` |
-| Start VM | `virsh start dev` |
-| Stop VM | `virsh shutdown dev` |
-| Reboot VM | `virsh reboot dev` |
-| Force stop VM | `virsh destroy dev` |
-| Pause VM | `virsh suspend dev` |
-| Resume VM | `virsh resume dev` |
-| VM state | `virsh domstate dev` |
-| VM information | `virsh dominfo dev` |
-| VM XML | `virsh dumpxml dev` |
-| VM IP address | `virsh domifaddr dev` |
-| VM storage | `virsh domblklist dev --details` |
-| VM network | `virsh domiflist dev` |
-| Serial console | `virsh console dev` |
-| Enable autostart | `virsh autostart dev` |
-| Disable autostart | `virsh autostart dev --disable` |
-| SSH connection | `ssh dev` |
+| Operation             | Command                                  |
+| --------------------- | ---------------------------------------- |
+| Verify KVM            | `kvm-ok`                                 |
+| List VMs              | `virsh list --all`                       |
+| Start VM              | `virsh start dev`                        |
+| Stop VM               | `virsh shutdown dev`                     |
+| Reboot VM             | `virsh reboot dev`                       |
+| Force stop VM         | `virsh destroy dev`                      |
+| Pause VM              | `virsh suspend dev`                      |
+| Resume VM             | `virsh resume dev`                       |
+| VM state              | `virsh domstate dev`                     |
+| VM information        | `virsh dominfo dev`                      |
+| VM XML                | `virsh dumpxml dev`                      |
+| VM IP address         | `virsh domifaddr dev`                    |
+| VM storage            | `virsh domblklist dev --details`         |
+| VM network            | `virsh domiflist dev`                    |
+| Serial console        | `virsh console dev`                      |
+| Enable autostart      | `virsh autostart dev`                    |
+| Disable autostart     | `virsh autostart dev --disable`          |
+| SSH connection        | `ssh dev`                                |
 | Graphical application | `waypipe --no-gpu ssh dev <application>` |
 
-The abbreviated `virsh` commands assume that `LIBVIRT_DEFAULT_URI`
-is configured as `qemu:///system` and that the current user has the
-required permissions.
+The abbreviated `virsh` commands assume that `LIBVIRT_DEFAULT_URI` is configured
+as `qemu:///system` and that the current user has the required permissions.
 
 ### Guest Commands
 
-| Operation | Command |
-|---|---|
-| Inspect storage | `lsblk` |
-| Filesystem usage | `df -hT` |
-| Inspect mounts | `findmnt` |
-| Memory usage | `free -h` |
-| CPU information | `lscpu` |
-| Network interfaces | `ip addr` |
-| Guest agent status | `systemctl status qemu-guest-agent` |
-| Update packages | `sudo apt update && sudo apt upgrade -y` |
-| Reload Bash | `source ~/.bashrc` |
+| Operation          | Command                                  |
+| ------------------ | ---------------------------------------- |
+| Inspect storage    | `lsblk`                                  |
+| Filesystem usage   | `df -hT`                                 |
+| Inspect mounts     | `findmnt`                                |
+| Memory usage       | `free -h`                                |
+| CPU information    | `lscpu`                                  |
+| Network interfaces | `ip addr`                                |
+| Guest agent status | `systemctl status qemu-guest-agent`      |
+| Update packages    | `sudo apt update && sudo apt upgrade -y` |
+| Reload Bash        | `source ~/.bashrc`                       |
 
 ______________________________________________________________________
 

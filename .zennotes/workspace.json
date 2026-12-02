@@ -1,1 +1,27 @@
-{"paneLayout":{"kind":"leaf","id":"pane-16-gayuk","tabs":["inbox/KVM Setup No GPU Passthrough (Validating).md","zen://help","inbox/Install Neovim Globally.md","inbox/KVM Setup With GPU Passthrough (Not Validated).md","inbox/Setting Up the GH CLI.md"],"pinnedTabs":[],"activeTab":"inbox/Setting Up the GH CLI.md","previewTab":"inbox/Install Neovim Globally.md"},"activePaneId":"pane-16-gayuk","view":{"kind":"folder","folder":"inbox","subpath":""},"sidebarOpen":true,"noteListOpen":true,"selectedTags":[],"panePanels":{},"savedAt":1796078490927}
+{
+  "paneLayout": {
+    "kind": "leaf",
+    "id": "pane-16-gayuk",
+    "tabs": [
+      "inbox/KVM Setup No GPU Passthrough (Validating).md",
+      "zen://help",
+      "inbox/Install Neovim Globally.md",
+      "inbox/KVM Setup With GPU Passthrough (Not Validated).md",
+      "inbox/Setting Up the GH CLI.md"
+    ],
+    "pinnedTabs": [],
+    "activeTab": "inbox/Setting Up the GH CLI.md",
+    "previewTab": "inbox/Install Neovim Globally.md"
+  },
+  "activePaneId": "pane-16-gayuk",
+  "view": {
+    "kind": "folder",
+    "folder": "inbox",
+    "subpath": ""
+  },
+  "sidebarOpen": true,
+  "noteListOpen": true,
+  "selectedTags": [],
+  "panePanels": {},
+  "savedAt": 1796078490927
+}

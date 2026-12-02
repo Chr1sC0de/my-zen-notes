@@ -1,0 +1,24 @@
+[build-system]
+build-backend = "uv_build"
+requires = [ "uv-build>=0.13.10,<0.14" ]
+
+[project]
+name = "my-zen-notes"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [ { name = "Chris Mamon", email = "chris.mamon@aemo.com.au" } ]
+requires-python = ">=3.15"
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.15",
+]
+dependencies = []
+scripts.my-zen-notes = "my_zen_notes:main"
+
+[dependency-groups]
+dev = [
+  "mdformat>=1",
+  "mdformat-gfm>=1",
+  "prek>=0.6.0",
+]

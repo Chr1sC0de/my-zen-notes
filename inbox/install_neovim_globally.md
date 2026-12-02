@@ -2,7 +2,8 @@
 
 ## Linux
 
-neovims installation instructions can be found [here](https://neovim.io/doc/install/),
+neovims installation instructions can be found
+[here](https://neovim.io/doc/install/),
 
 ```bash
 curl -LO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz

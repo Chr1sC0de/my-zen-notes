@@ -1,353 +1,235 @@
-# Testing KVM Inside a VM
-
-<!-- TOC -->
-
-## Table of Contents
-
-- [Table of Contents](#table-of-contents)
-- [Goal](#goal)
-- [1. Understand the Three Machines](#1-understand-the-three-machines)
-- [2. Your CPU Is Suitable](#2-your-cpu-is-suitable)
-- [3. Start With a Small Lab](#3-start-with-a-small-lab)
-- [4. Create the Outer VM](#4-create-the-outer-vm)
-- [5. Verify KVM Inside the Lab](#5-verify-kvm-inside-the-lab)
-- [6. Use Different Network Subnets](#6-use-different-network-subnets)
-- [7. Save a Clean Starting Point](#7-save-a-clean-starting-point)
-- [8. Test a Fresh Installation](#8-test-a-fresh-installation)
-- [9. Test Reinstallation Without Losing `/home`](#9-test-reinstallation-without-losing-home)
-- [10. Test Waypipe Last](#10-test-waypipe-last)
-- [11. Test Cleanup](#11-test-cleanup)
-- [Next Steps](#next-steps)
-
-<!-- /TOC -->
+# Testing Nested KVM Using the Existing Development VM
 
 ## Goal
 
-Test the [no-GPU KVM setup guide](kvm_setup_no_gpu_passthrough_validating.md)
-inside a disposable Pop!\_OS VM, alongside your existing development setup.
-
-The physical host already has KVM configured. Use the
-[GPU-passthrough development guide](kvm_setup_with_gpu_passthrough_not_validated.md)
-as the reference for its existing libvirt connection, storage layout and SSH
-conventions. Do not repeat host setup or change the existing development
-environment just to create this lab.
-
-Throughout this document, **the existing guide** means the no-GPU guide being
-tested. The GPU-passthrough guide provides background for the existing host; its
-GPU-specific procedures are not part of this test. Its filename also marks it as
-not validated, so inspect the actual host rather than assuming every documented
-setting is active.
-
-This is called **nested virtualisation**: a virtual machine runs another virtual
-machine.
-
-This document is a setup plan and checklist. The nested lab has not yet been
-validated.
-
-### How the Three Documents Fit Together
-
-| Document                                                                 | Role in this lab                                                                                                |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| [GPU-passthrough guide](kvm_setup_with_gpu_passthrough_not_validated.md) | Reference for the existing development environment. Reuse its host infrastructure; do not repeat its GPU setup. |
-| [No-GPU guide](kvm_setup_no_gpu_passthrough_validating.md)               | Source of the inner VM's autoinstall, hardware, SSH, Waypipe and management instructions.                       |
-| This lab guide                                                           | Adds nested-KVM checks, isolated outer storage, a separate inner subnet and smaller test resources.             |
-
-Follow the no-GPU guide in this order, applying the lab adjustments below:
-
-| No-GPU guide section          | Where to run it                           | Lab adjustment                                                                                |
-| ----------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------- |
-| 2. Host Configuration         | Inside `kvm-lab`                          | Install the inner hypervisor; use this document's section 6 to avoid overlapping NAT subnets. |
-| 3. Storage Configuration      | Inside `kvm-lab`                          | Keep its paths, permissions and separate `/home`; use 32-GiB/40-GiB inner disks.              |
-| 4. Installation Media         | Inside `kvm-lab`                          | Confirm ISO availability and verify its checksum.                                             |
-| 5. Automated VM Provisioning  | Inside `kvm-lab`                          | Use the no-GPU YAML, fresh lab credentials and the correct wipe/preserve variant.             |
-| 6. Create the VM              | Inside `kvm-lab`                          | Change only CPU, RAM and disk capacities as listed in section 8 below. Keep disk serials.     |
-| 7. Network and SSH            | Inside `kvm-lab`                          | The `dev` alias and any DHCP reservation refer to the inner VM and inner network.             |
-| 8. Ghostty                    | Lab terminal and inner guest, as labelled | Optional: test only if using Ghostty in the lab with its terminfo installed locally.          |
-| 9. Waypipe                    | Lab desktop and inner guest, as labelled  | Install it on both layers and use `--no-gpu`; the lab desktop must support Wayland.           |
-| 10. Validation                | Lab/inner guest, as labelled              | Expect 2 vCPUs, 4 GiB RAM and 32-GiB/40-GiB disks, not the original sizes.                    |
-| 11–12. Management and Removal | Inside `kvm-lab`                          | Manage only the inner `dev`; never apply its removal commands to the physical host.           |
-
-The source guides remain separate configurations, not interchangeable command
-sets. Documentation alignment does not mean the installation or preservation
-behaviour has been tested.
-
-## 1. Understand the Three Machines
+Reuse the existing development VM to run another VM inside it. There is no need
+to create a separate outer lab VM or duplicate the existing setup guides.
 
 ```text
-Physical PC — your existing Pop!_OS KVM host
-├── dev — existing development VM; leave unchanged
-└── kvm-lab — new, disposable Pop!_OS VM
-    └── dev — separate test VM, registered only inside kvm-lab
+Physical host — existing Pop!_OS KVM host (L0)
+└── Outer VM — existing development environment (L1)
+    └── Nested VM — created using the same setup guide (L2)
 ```
 
-- **Physical PC (L0):** creates and runs `kvm-lab`.
-- **Lab VM (L1):** acts as the host described in the existing guide.
-- **Development VM (L2):** the guest created by following that guide.
+`dev` and `dev-test` are simply naming choices, not different configurations.
+This document uses **`dev` throughout**, matching the source guides. You may
+choose `dev-test` instead and use that name consistently for the VM being
+provisioned.
 
-When following the existing guide, run its **host commands inside `kvm-lab`**,
-not on your physical PC. Run its **guest commands inside `dev`**.
+Both layers can have a VM named `dev`: they belong to separate libvirt
+instances. Identical disk paths also refer to different files on each layer's
+filesystem, provided you have not shared those storage directories between
+layers.
 
-> Before running a command that changes disks or removes a VM, check which
-> machine your terminal is connected to. Use `hostname` if unsure. Both hosts
-> use `qemu:///system`, but each has its own libvirt service: the URI alone does
-> not tell you which `dev` you are managing.
+This is nested virtualisation, not a container setup. The procedure remains a
+plan and has not been validated end to end.
 
-### Keep Existing and Lab Resources Separate
+## 1. Reuse the Existing Guides
 
-Both source guides use `dev` as the VM name and hostname, with `cmamon` as the
-Linux login user. A VM name is not a user account; retain your actual account
-names if they differ.
+- [GPU-passthrough setup](kvm_setup_with_gpu_passthrough_not_validated.md):
+  reference for the existing development environment. Do not repeat GPU setup or
+  change its GPU assignment.
+- [No-GPU setup](kvm_setup_no_gpu_passthrough_validating.md): use its
+  provisioning procedure for the nested VM. Only the nested-specific checks and
+  resource adjustments are described here.
 
-| Resource             | Existing setup on physical PC — leave unchanged                                                   | New lab on physical PC                             |
-| -------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Libvirt domain       | `dev`                                                                                             | `kvm-lab`                                          |
-| System disk          | `/var/lib/libvirt/images/dev/system.qcow2`                                                        | `/var/lib/libvirt/images/kvm-lab/system.qcow2`     |
-| Data disk            | `/home/libvirt/images/dev/storage.qcow2`                                                          | `/home/libvirt/images/kvm-lab/storage.qcow2`       |
-| Infrastructure files | `/opt/libvirt/images/dev/`                                                                        | `/opt/libvirt/images/kvm-lab/`, if needed          |
-| SSH alias/config     | `dev`, `~/.ssh/conf.d/dev.conf`                                                                   | `kvm-lab`, `~/.ssh/conf.d/kvm-lab.conf`, if needed |
-| SSH private key      | GPU guide: `~/.ssh/id_ed25519_dev`; no-GPU guide: `~/.ssh/id_ed25519` — inspect actual SSH config | New `~/.ssh/id_ed25519_kvm_lab`, if needed         |
-| Physical GPU         | Existing assignment, if configured                                                                | None                                               |
+Both guides describe an Ubuntu Server guest with user `cmamon`. Inspect the
+actual existing VM rather than assuming every documented setting is active.
 
-Create fresh lab disk images at the new paths. Never attach the existing
-development disks to the lab, even temporarily. Use the reference guide's
-directory-access checks for the new directories only; do not recursively change
-ownership of shared storage.
+### Where Commands Run
 
-Inside `kvm-lab`, the inner VM can use the no-GPU guide's original `dev` names
-and paths because those files are on the lab's private virtual disks. Do not
-share or mount the physical host's VM storage or SSH directory inside the lab.
+| Task                                                             | Run commands on |
+| ---------------------------------------------------------------- | --------------- |
+| Inspect the existing VM's CPU configuration                      | Physical host   |
+| Install the nested hypervisor and provision/manage the nested VM | Outer VM        |
+| Validate the new guest OS, mounts and applications               | Nested VM       |
 
-## 2. Your CPU Is Suitable
+When following the no-GPU guide for the nested installation, its **host** is our
+**outer VM**, and its **guest** is our **nested VM**.
 
-Your physical PC has:
+With `dev` used at both levels:
 
-| Item                    | Value                    |
-| ----------------------- | ------------------------ |
-| CPU                     | Intel Core i7-4770K      |
-| Physical cores          | 4                        |
-| Logical CPUs            | 8, using Hyper-Threading |
-| Hardware virtualisation | Intel VT-x (`vmx`)       |
-| Extended Page Tables    | Supported (`ept`)        |
-| Nested KVM              | Enabled (`Y`)            |
+- `ssh dev` from the physical host connects to the outer VM.
+- `ssh dev` from the outer VM connects to the nested VM, once its local SSH
+  configuration is set up.
+- `virsh --connect qemu:///system ... dev` on the physical host manages the
+  outer VM; the same command inside the outer VM manages the nested VM.
 
-You already checked this on the physical PC:
+> Names, shell prompts and `qemu:///system` may be identical at both layers.
+> Before destructive operations, verify the SSH connection, IP addresses and VM
+> disk inventory. `hostname` alone is not enough. Use clearly labelled terminal
+> tabs and do not share the host's libvirt storage with the guest.
+
+Reusing an Ubuntu Server outer VM tests nested KVM on that OS. It does not
+reproduce a fresh Pop!\_OS installation or validate GPU passthrough.
+
+## 2. Check and Protect the Outer VM
+
+### Confirm CPU Support — Physical Host
+
+Your i7-4770K has four physical cores, eight logical CPUs, VT-x (`vmx`) and EPT.
+You have already confirmed nested KVM is enabled on the physical host:
 
 ```bash
 cat /sys/module/kvm_intel/parameters/nested
+# Y
 ```
 
-Result:
-
-```text
-Y
-```
-
-**Yes: nested virtualisation is enabled in the host's Intel KVM module.** No
-change to that setting is needed.
-
-The next check is whether the lab VM receives the CPU features it needs. We will
-verify that after creating it.
-
-GPU passthrough and physical disk passthrough are not required.
-
-## 3. Start With a Small Lab
-
-Your CPU has four physical cores, not eight full cores. Start with modest
-allocations so the physical desktop remains usable.
-
-| Resource    | `kvm-lab` | `dev` inside the lab |
-| ----------- | --------: | -------------------: |
-| vCPUs       |         4 |                    2 |
-| Memory      | 10–12 GiB |                4 GiB |
-| System disk |   100 GiB |               32 GiB |
-| Data disk   |    80 GiB |               40 GiB |
-
-The inner VM's memory comes from the lab VM's memory. It is not an additional
-allocation directly from the physical host.
-
-These are provisional sizes. Check the physical PC before creating anything:
+Inspect the existing outer VM on the **physical host**:
 
 ```bash
-free -h
-lsblk -o NAME,SIZE,TYPE,FSTYPE,ROTA,MOUNTPOINTS
-
-df -h /var/lib/libvirt/images /home
-```
-
-If `/var/lib/libvirt/images` does not exist yet, check the filesystem where you
-intend to create it instead.
-
-Leave enough RAM for your physical desktop, applications and any running
-development VM. The reference setup allocates 16 GiB and 6 vCPUs to `dev`; do
-not assume there is capacity to run that VM and this lab together. Check actual
-usage first. If needed, arrange a graceful shutdown of the existing VM after
-saving its work, or reduce the lab allocation. Do not resize or stop the
-existing VM automatically.
-
-The smaller lab tests installation and configuration, not the original guide's
-exact 6-vCPU, 16-GiB, 64-GiB/500-GiB sizing.
-
-## 4. Create the Outer VM
-
-**Run this stage on the physical PC.**
-
-Reuse the existing KVM installation and system libvirt connection. First inspect
-them without changing anything:
-
-```bash
-virsh --connect qemu:///system list --all
-virsh --connect qemu:///system net-list --all
+virsh --connect qemu:///system dominfo dev
+virsh --connect qemu:///system dumpxml dev
 virsh --connect qemu:///system domblklist dev --details
-kvm-ok
+virsh --connect qemu:///system net-dumpxml default
 ```
 
-If the existing domain has another name, substitute it for `dev` in the
-inspection command. Record its disk paths so they cannot be mistaken for lab
-disks.
+Both setup guides specify CPU host passthrough. Verify the actual CPU XML has
+`mode='host-passthrough'`. If it needs changing, save your work, back up the
+configuration and schedule a full shutdown/start of the outer VM. Do not
+recreate it or change IOMMU, VFIO or GPU settings.
 
-Use Virtual Machine Manager (`virt-manager`) with `qemu:///system`. Do not
-reinstall host packages, recreate the physical host's default network, change
-group memberships unnecessarily, or repeat the reference guide's IOMMU/VFIO
-setup. Resolve any failed checks separately before provisioning the lab.
+### Back Up and Check Capacity
 
-1. Obtain the Pop!\_OS installation ISO for the version you want to test.
-1. Create a VM named `kvm-lab` using that ISO.
-1. Allocate 4 vCPUs and the RAM agreed above.
-1. Create a fresh 100-GiB QCOW2 virtual system disk using VirtIO at
-   `/var/lib/libvirt/images/kvm-lab/system.qcow2`.
-1. Select **Customize configuration before install**.
-1. Set the CPU mode to **host-passthrough**. Depending on the virt-manager
-   version, this may appear as copying the host CPU configuration; verify the
-   actual XML mode.
-1. Use Q35 and UEFI to match both source guides. If unavailable, resolve
-   firmware/package support before continuing.
-1. Add a fresh 80-GiB QCOW2 VirtIO virtual data disk at
-   `/home/libvirt/images/kvm-lab/storage.qcow2`.
-1. Use NAT networking and a virtual display. Do not attach physical disks or PCI
-   devices.
-1. Install Pop!\_OS with hostname `kvm-lab`.
+Back up important projects and configuration before adding a hypervisor to your
+development environment. For a full VM backup, follow the GPU guide's backup
+guidance: include both disks, domain XML and UEFI NVRAM. Copy disk images only
+while the VM is stopped, or use a supported coordinated live backup.
 
-You can check the CPU configuration from the physical PC:
+Connect from the physical host:
 
 ```bash
-virsh --connect qemu:///system dumpxml kvm-lab
+ssh dev
 ```
 
-Look for:
-
-```xml
-<cpu mode='host-passthrough' ...>
-```
-
-If you change the CPU configuration later, fully shut down and start the lab VM
-to apply it.
-
-### Give the Lab Its Own `/home`
-
-The existing guide assumes the host has a separate disk mounted at `/home`.
-Reproduce that arrangement inside `kvm-lab`:
-
-- Install the lab operating system on its first virtual disk.
-- Format the second virtual disk as ext4 and mount it at `/home`.
-- Prefer configuring this during installation, using custom partitioning if
-  supported.
-- If configuring it after installation, plan the home-directory migration
-  separately. Do not simply mount an empty filesystem over an active `/home`.
-
-These are disposable virtual disks, not your physical PC's disks. Verify their
-sizes before formatting anything.
-
-After installation, check inside `kvm-lab`:
+Inside the **outer VM**, inspect resources and existing mounts:
 
 ```bash
-hostname
+lscpu
+free -h
 lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
 findmnt /
 findmnt /home
+df -h / /home
 ```
 
-The root and home filesystems should resolve to different virtual disks.
+Recommended starting sizes for the **nested VM**:
 
-The paths above follow both source guides: the outer system image is SSD-backed
-and the outer data image is HDD-backed when the physical host's `/home` is on
-its HDD. Verify this using `findmnt -T` on the new directories. If you
-intentionally place both outer images on the SSD instead, change the outer
-data-image path consistently; still give the lab a separate virtual disk mounted
-at `/home`. Nested virtual disks are not a useful measure of real-world storage
-performance.
+| Resource    | Allocation |
+| ----------- | ---------: |
+| vCPUs       |          2 |
+| Memory      |      4 GiB |
+| System disk |     32 GiB |
+| Data disk   |     40 GiB |
 
-## 5. Verify KVM Inside the Lab
+The reference outer VM has 6 vCPUs, 16 GiB RAM and 64-GiB/500-GiB disks. Leave
+room for its existing development workloads. The nested VM's RAM comes from the
+outer VM's memory allocation.
 
-**Run this stage inside `kvm-lab`.**
+**Check free root space carefully:** a 32-GiB nested system image, installation
+ISO and existing software may be tight on a 64-GiB outer system disk. Sparse
+images grow over time. Monitor free space both inside the outer VM and on the
+physical host. Filling either can disrupt development work.
 
-Unlike the physical PC, this new Pop!\_OS guest still needs its own KVM
-installation. Follow section 2 of the no-GPU guide **inside `kvm-lab`** to
-install packages and configure user permissions. Log out and back in after
-changing group membership. Existing host packages and permissions are not
-inherited by a guest.
+Do not repartition or format the outer VM's existing disks.
 
-Then run:
+## 3. Install KVM Inside the Outer VM
+
+The physical host's KVM installation does not supply hypervisor packages inside
+its guest. Run these commands **inside the outer VM**, matching no-GPU section
+2.1:
 
 ```bash
+sudo apt update
+sudo apt install -y \
+  qemu-kvm \
+  libvirt-daemon-system \
+  libvirt-clients \
+  virt-manager \
+  virtinst \
+  ovmf \
+  swtpm \
+  cpu-checker \
+  cloud-image-utils \
+  openssl \
+  curl
+
+sudo apt install -y openssh-client neovim
+```
+
+These provide QEMU/KVM, libvirt, provisioning tools, UEFI firmware and
+`cloud-localds`. `swtpm` matches the source package list; no TPM is configured
+for this test. `virt-manager` is included for consistency, but a desktop is not
+required: use `virt-install` and `virsh` over SSH. Substitute your preferred
+editor for `nvim` if needed.
+
+The outer VM already accepts SSH connections; there is no need to repeat its
+SSH-server setup.
+
+Add your current user to the required groups:
+
+```bash
+sudo usermod -aG libvirt,kvm "$USER"
+```
+
+Disconnect and reconnect to the **outer VM** to refresh group membership. Then
+check:
+
+```bash
+groups
+virsh --connect qemu:///system list --all
 grep -Eo 'vmx|svm' /proc/cpuinfo | sort -u
 ls -l /dev/kvm
 kvm-ok
 ```
 
-For this Intel CPU, expect `vmx` and a working `/dev/kvm` device.
+Expect `vmx` and `KVM acceleration can be used`. **Stop if acceleration is
+unavailable inside the outer VM.** Check its CPU configuration before
+proceeding.
 
-The important result is:
-
-```text
-KVM acceleration can be used
-```
-
-**Stop here if this check fails.** Check the outer VM's CPU mode and host KVM
-configuration rather than proceeding with slow software emulation.
-
-## 6. Use Different Network Subnets
-
-Both levels of libvirt may create a network named `default` using the same
-subnet. Avoid that overlap.
-
-Example:
-
-| Network                 | Subnet             |
-| ----------------------- | ------------------ |
-| Physical PC → `kvm-lab` | `192.168.122.0/24` |
-| `kvm-lab` → `dev`       | `192.168.123.0/24` |
-
-Check the physical PC's network first:
+If libvirt cannot connect, inspect its services:
 
 ```bash
-virsh --connect qemu:///system net-dumpxml default
+systemctl status libvirtd.service libvirtd.socket
 ```
 
-Then, **inside `kvm-lab`**, inspect its network:
+Some distributions use modular services such as `virtqemud` instead. Resolve
+service and permission errors before provisioning.
+
+## 4. Keep the Networks Separate
+
+The two libvirt networks must not overlap each other, your LAN, VPN or other
+networks used by the outer VM.
+
+| Network                  | Example subnet     |
+| ------------------------ | ------------------ |
+| Physical host → outer VM | `192.168.122.0/24` |
+| Outer VM → nested VM     | `192.168.123.0/24` |
+
+Inside the **outer VM**, inspect its libvirt network:
 
 ```bash
+sudo virsh --connect qemu:///system net-list --all
 sudo virsh --connect qemu:///system net-dumpxml default
+ip route
 ```
 
-If they overlap, change the lab's network before creating `dev`. Also avoid your
-LAN and VPN subnets.
+For a newly installed inner hypervisor with no dependent VMs, change its
+`default` network if it overlaps the physical host's network:
 
-For a fresh lab with no running inner VMs:
-
-1. If the lab's `default` network is active, stop it:
+1. If active, stop the network **inside the outer VM**:
 
    ```bash
    sudo virsh --connect qemu:///system net-destroy default
    ```
 
-1. Edit its persistent configuration:
+1. Edit its persistent definition:
 
    ```bash
    sudo virsh --connect qemu:///system net-edit default
    ```
 
-1. Update the IP address and DHCP range together. For the example subnet, the
-   relevant section would be:
+1. Change the gateway and DHCP range together, preserving the rest of the XML:
 
    ```xml
    <ip address='192.168.123.1' netmask='255.255.255.0'>
@@ -357,241 +239,217 @@ For a fresh lab with no running inner VMs:
    </ip>
    ```
 
-   Preserve the rest of the network configuration. Adapt any existing
-   reservations if present.
-
-1. Start the network and enable automatic startup:
+1. Start it and enable automatic startup:
 
    ```bash
    sudo virsh --connect qemu:///system net-start default
    sudo virsh --connect qemu:///system net-autostart default
    ```
 
-> Run these network changes inside the lab only. Stopping a network on the
-> physical host could disconnect other VMs.
+If the network is missing or already serves other VMs, resolve that separately
+rather than replacing it blindly. Do not restart or redefine the physical host's
+working network.
 
-The inner VM will use double NAT for internet access. That is fine for package
-downloads and SSH from the lab VM. Direct access from the physical PC to the
-inner VM requires additional routing or an SSH jump host; it is not needed for
-the initial test.
+Double NAT is sufficient for downloads and SSH from the outer VM to the nested
+VM. Direct access from the physical host requires routing or an SSH jump host
+and is not needed for the initial test.
 
-## 7. Save a Clean Starting Point
+## 5. Follow the No-GPU Provisioning Guide
 
-Before installing `dev`:
+Follow sections 3–7 of the
+[no-GPU guide](kvm_setup_no_gpu_passthrough_validating.md) **inside the outer
+VM**. Reuse its names and paths; no mandatory `dev-test` substitutions are
+needed.
 
-1. Shut down `kvm-lab` cleanly.
-1. Back up both of its virtual disks.
-1. Retain its libvirt XML and UEFI NVRAM state as well.
-1. Start the lab again.
+Apply only these resource overrides to its `virt-install` command:
 
-Use a coordinated backup or snapshot method that includes both disks. Do not
-copy live QCOW2 files while a VM is writing to them.
+| Source setting        | Nested VM setting |
+| --------------------- | ----------------- |
+| `--memory 16384`      | `--memory 4096`   |
+| `--vcpus 6`           | `--vcpus 2`       |
+| System disk `size=64` | `size=32`         |
+| Data disk `size=500`  | `size=40`         |
 
-This gives you a clean state to restore if testing goes wrong. Sparse images
-consume space as they grow; monitor physical disk space as well as free space
-inside the lab.
+Keep its hostname `dev`, user `cmamon`, metadata, disk serials `dev-os` and
+`dev-data`, timezone, Q35/UEFI, VirtIO devices and guest-agent channel. Use the
+no-GPU YAML and its matching serial-based disk options together, not the GPU
+guide's path-based disk matching or `--hostdev` arguments.
 
-## 8. Test a Fresh Installation
+If you choose another name, such as `dev-test`, consistently adapt its domain
+name, hostname, metadata, storage directories and SSH alias/configuration. That
+is a naming choice only; the provisioning procedure is the same.
 
-**Run the existing guide inside `kvm-lab`.**
+### Storage
 
-Make these deliberate adjustments for the small lab:
+Create the source guide's image and infrastructure directories **inside the
+outer VM**:
 
-| Existing guide setting  | Lab setting     |
-| ----------------------- | --------------- |
-| `--memory 16384`        | `--memory 4096` |
-| `--vcpus 6`             | `--vcpus 2`     |
-| System disk `size=64`   | `size=32`       |
-| Storage disk `size=500` | `size=40`       |
+```text
+/var/lib/libvirt/images/dev/
+/home/libvirt/images/dev/
+/opt/libvirt/images/dev/autoinstall/
+```
 
-Keep disk serials `dev-os` and `dev-data` unchanged: the autoinstall
-configuration uses them to identify the disks.
+These must be new, dedicated nested-VM files, not shared mounts of the physical
+host's identically named directories. Inspect existing contents before creating
+images; do not overwrite or reuse unrelated images.
 
-Keep the remaining no-GPU settings unchanged: hostname `dev`, user `cmamon`,
-`Australia/Melbourne` timezone, Q35, UEFI, host-passthrough CPU mode, VirtIO
-disks/network, SPICE/VirtIO display and the QEMU guest-agent channel. The inner
-guest still uses a 1-GiB EFI partition, ext4 root and `/home`, and disabled
-swap.
+Apply section 3.5's directory ownership and permissions, and verify backing
+mounts with `findmnt -T`. Reuse the outer VM's existing root and `/home`
+filesystems; do not format them. Only the nested virtual disks are partitioned
+by the nested installer.
 
-Use section 3.5 for storage-directory access and section 5.8 for seed-ISO
-permissions. The no-GPU autoinstall installs `qemu-guest-agent`; Waypipe is
-installed later in section 9, unlike the GPU guide's larger initial package
-list.
+Use `/var/lib/libvirt/images/iso` inside the outer VM for installation media.
+Confirm the specified Ubuntu release is available and verify its checksum. If
+using another release, update all ISO references consistently.
 
-Before downloading installation media, confirm the exact Ubuntu release in the
-existing guide is available. If using another available release, update all ISO
-references consistently for the test.
+### SSH Credentials
 
-Use a disposable lab password and generate a new SSH key **inside `kvm-lab`**,
-following the no-GPU guide's `~/.ssh/id_ed25519` convention. Use its `.pub` file
-in autoinstall and the matching private-key path in `ssh -i`, `IdentityFile` and
-permission commands. Do not overwrite a key if that path already exists; choose
-a dedicated filename and update all those references together.
+Follow the no-GPU guide's key setup **inside the outer VM**. Its default key
+path is `~/.ssh/id_ed25519`; the GPU guide uses `~/.ssh/id_ed25519_dev` instead.
+Do not overwrite an existing key. Either deliberately reuse an appropriate
+existing public key or generate a new key at an unused path and update all
+public-key, `ssh -i`, `IdentityFile` and permission references together.
 
-The GPU guide uses `~/.ssh/id_ed25519_dev` instead. That difference is
-intentional between the source guides; this lab follows the no-GPU naming to
-avoid unnecessary substitutions. Never copy either physical-host private key
-into the lab.
+Do not copy the physical host's private key into the outer VM. Preserve any
+existing SSH configuration. If its `Host dev` alias already points elsewhere,
+choose a non-conflicting local alias rather than replacing it blindly.
 
-For key generation, ensure the final `-f ~/.ssh/id_ed25519` line has no trailing
-backslash; a backslash means the shell expects the command to continue.
+When using the source key-generation command, omit the trailing backslash on its
+final `-f` line. A backslash tells the shell the command continues.
 
-Keep the physical host's existing `dev` SSH alias and key untouched. `ssh dev`
-on the physical PC reaches the existing development VM; `ssh dev` inside
-`kvm-lab` should reach the inner test VM.
+### Installation
 
-Do not mix the two guides' provisioning configurations: the GPU guide identifies
-disks by `/dev/vda` and `/dev/vdb`, whereas the no-GPU guide uses serials and
-provides a preservation variant. Use the no-GPU YAML and matching `virt-install`
-command together for this test.
+For new nested images, choose **Wipe Both Virtual Disks** in section 5.5.
+**Attach Without Wiping** is for a later reinstall with an existing formatted
+data disk; it still wipes the nested system disk.
 
-### Choose the Correct Storage Configuration
+Generate the seed ISO using section 5.8, including ownership and permissions.
+The autoinstall installs SSH and `qemu-guest-agent` in the nested VM; the nested
+VM does not need its own hypervisor packages.
 
-For new, empty virtual disks, select:
+Provision with section 6.1 and the smaller resource settings. Monitor from the
+**outer VM**:
 
-**Wipe Both Virtual Disks**
+```bash
+sudo virsh --connect qemu:///system console dev
+```
 
-Do not use **Attach Without Wiping** for the first installation. That option
-requires an existing partitioned and formatted data disk.
+Disconnect with `Ctrl + ]`. Follow section 7 to discover the nested IP and
+configure SSH on the outer VM. Any DHCP reservation belongs to the outer VM's
+libvirt network, not the physical host's network.
 
-Also note: **Attach Without Wiping still wipes the system disk. It only
-preserves the data disk.**
+## 6. Validate the Nested VM
 
-### Check the Result
+Follow no-GPU section 10, observing its host/guest labels and the layer mapping
+in section 1 above:
 
 - [ ] Autoinstall completes without unexpected prompts.
-- [ ] `dev` boots from its system disk using UEFI.
-- [ ] `/` and `/home` are on different inner virtual disks.
-- [ ] The inner VM sees 2 vCPUs and approximately 4 GiB RAM.
-- [ ] SSH from `kvm-lab` to `dev` works.
+- [ ] The nested VM boots with UEFI.
+- [ ] It has 2 vCPUs and approximately 4 GiB RAM.
+- [ ] Its 32-GiB system disk contains EFI and root partitions.
+- [ ] Its 40-GiB data disk is mounted at `/home`.
+- [ ] SSH from the outer VM to the nested VM works.
 - [ ] SSH password authentication is disabled.
-- [ ] The QEMU guest agent responds.
-- [ ] Seed media can be ejected after installation.
-- [ ] `dev` boots successfully again without the seed media.
+- [ ] The guest agent responds to libvirt inside the outer VM.
+- [ ] Seed media is ejected and the nested VM boots again without it.
+- [ ] Existing development projects and services in the outer VM still work.
 
-If installation fails, inspect the installer console and logs in
-`/var/log/installer/` before resetting the lab.
+Keep installer logs from `/var/log/installer/` inside the nested guest if
+installation fails. Check free storage on both hypervisor layers.
 
-## 9. Test Reinstallation Without Losing `/home`
+## 7. Test Data Preservation
 
-Only attempt this after the fresh installation passes.
+After fresh installation passes:
 
-1. Inside `dev`, create a test file:
+1. Inside the **nested VM**, create a file under `/home` and record its checksum
+   and numeric ownership outside that VM.
+1. From the **outer VM**, shut down the nested VM and confirm it is stopped.
+1. Back up the nested data image while stopped.
+1. From the **outer VM**, remove only the nested domain definition and NVRAM
+   using no-GPU section 12.4. Retain its images.
+1. Use **Attach Without Wiping** from section 5.5. Keep the same user,
+   credentials, metadata, image paths and disk serials.
+1. Regenerate the seed ISO, including permissions.
+1. Recreate the nested VM using the same data image and smaller resource sizes.
+1. Verify the file checksum, ownership and user access after installation.
 
-   ```bash
-   printf 'Keep this file across reinstallations.\n' > ~/preservation-test.txt
-   sha256sum ~/preservation-test.txt
-   id
-   ls -ln ~/preservation-test.txt
-   ```
+Verify any changed SSH host key before updating the appropriate known-hosts
+entry. Never apply these reinstall steps to the outer VM on the physical host.
 
-1. Record the checksum and numeric user/group ownership outside the inner VM.
+## 8. Optional Ghostty and Waypipe Tests
 
-1. Shut down `dev`.
+The outer VM is Ubuntu Server in the source guides. Do not assume it has a
+Wayland desktop because it has a passed-through GPU. The nested KVM test does
+not require a desktop.
 
-1. Back up its data disk while it is stopped.
+For Ghostty, use no-GPU section 8 only if the machine exporting the terminfo has
+the `xterm-ghostty` definition. The destination must be the nested VM; preserve
+unrelated shell settings.
 
-1. Remove the inner VM definition, retaining `storage.qcow2`. Do not run the
-   guide's disk deletion commands.
-
-1. Select **Attach Without Wiping** from no-GPU section 5.5, retain the same
-   user and SSH public key, and regenerate the seed ISO using section 5.8,
-   including its ownership and permission steps.
-
-1. Recreate `dev` using the same existing data-disk path and serial. Retain the
-   lab's 2-vCPU, 4-GiB, 32-GiB/40-GiB overrides when reusing section 6.1; do not
-   revert to the source guide's larger sizes.
-
-1. Verify that the test file survives with the same checksum and that the user
-   can access it.
-
-If the SSH host key changes, verify the new identity before updating known-hosts
-entries.
-
-This test validates the data-preservation configuration separately from the
-fresh-install configuration.
-
-## 10. Test Waypipe Last
-
-First get installation, storage and SSH working. Then test graphical
-applications.
-
-This lab does not validate GPU passthrough, GPU drivers, CUDA or ROCm. Leave any
-physical-host VFIO configuration and existing GPU assignment unchanged. Do not
-copy the GPU guide's `--hostdev` arguments into either lab VM. Nested KVM
-support does not establish that IOMMU or PCI passthrough is supported or
-working.
-
-For the closest match to the existing guide:
-
-- Use a working Wayland desktop inside `kvm-lab`.
-- Install Waypipe in `kvm-lab` and `dev`.
-- Install the test application in `dev`.
-- Launch the application from a terminal inside the lab's desktop.
-
-Check inside the lab desktop:
+If the **outer VM** already has a working Wayland desktop, run from a terminal
+in that desktop, with its local `ssh dev` configured for the nested VM:
 
 ```bash
 echo "$XDG_SESSION_TYPE"
 echo "$WAYLAND_DISPLAY"
-```
-
-The session type should be `wayland`, with a valid Wayland display available. A
-virtual display alone does not guarantee a Wayland session.
-
-Then follow the existing guide and run:
-
-```bash
+sudo apt update
+sudo apt install -y waypipe
+ssh -t dev 'sudo apt update && sudo apt install -y waypipe weston'
+waypipe --version
+ssh dev 'waypipe --version'
 waypipe --no-gpu ssh dev weston-terminal
 ```
 
-The application runs inside `dev`, but its window appears on the `kvm-lab`
-desktop.
+The session must be Wayland with an accessible display socket. The window
+appears on the outer desktop; the application runs inside the nested VM.
 
-If your selected Pop!\_OS version/session does not provide Wayland in the lab,
-defer this test or plan forwarding directly to the physical host. That
-alternative would not validate the lab desktop's Wayland setup.
+If the outer VM is headless, defer this test or separately configure forwarding
+from the nested VM to the physical host through an SSH jump host. Direct access
+from the physical host needs a distinct SSH alias for the nested destination,
+even if both VM hostnames are `dev`, plus suitable authentication. A normal SSH
+terminal into the outer VM does not provide a Wayland compositor.
 
-## 11. Test Cleanup
+Leave existing GPU drivers, VFIO settings and compute workloads unchanged. This
+procedure does not test passing a GPU through two layers.
 
-Run the no-GPU guide's removal procedure **inside `kvm-lab`**.
+## 9. Clean Up Only the Nested VM
 
-> Never run its `undefine dev`, disk deletion or SSH cleanup commands on the
-> physical PC: they could remove the existing development environment. Removing
-> the outer lab later is a separate operation targeting only `kvm-lab` and its
-> verified dedicated files. Do not use the GPU guide's GPU-rebinding or
-> VFIO-reversion steps to clean up this GPU-free lab.
+Follow no-GPU section 12 **from inside the outer VM**, not from the physical
+host. Before deleting anything, verify your terminal's layer and inspect:
 
-Check that:
+```bash
+printf 'SSH connection: %s\n' "$SSH_CONNECTION"
+ip -br address
+sudo virsh --connect qemu:///system domblklist dev --details
+sudo virsh --connect qemu:///system dumpxml dev
+```
 
-- The inner `dev` domain is removed.
-- Only the intended inner disk images are deleted.
-- `kvm-lab` still works.
-- Nothing outside the lab was changed by the inner cleanup.
+Compare the connection and addresses with the known outer VM. Confirm the
+managed VM has the expected small nested disks and resource allocation. If
+anything is uncertain, stop rather than relying on the name `dev`.
 
-Restore the clean starting point and repeat the fresh installation when you want
-to test repeatability.
+Only remove the nested images and infrastructure files **on the outer VM's
+filesystem**. Inspect contents and delete explicitly identified files as in the
+source guide. Retain shared installation media and unrelated SSH settings. If
+credentials or configuration are reused, do not delete them during cleanup.
+
+> `virsh undefine dev` inside the outer VM targets the nested VM. The same
+> command on the physical host targets your existing development VM. The name is
+> identical; the execution layer is what matters.
+
+Do not uninstall libvirt, revert GPU binding or restore an entire outer-VM
+backup merely to clean up the nested VM. Restoring the outer backup would also
+roll back development work made since that backup.
 
 ## Next Steps
 
-Already confirmed:
-
-- [x] Physical host already has a KVM development setup (reported existing;
-  inspect before use).
-- [x] CPU supports VT-x and EPT.
-- [x] Nested KVM is enabled on the physical host.
-
-Still to do:
-
-- [ ] Inspect existing domains, networks and development-disk paths without
-  changing them.
-- [ ] Check physical RAM and free storage, accounting for the existing
-  development VM.
-- [ ] Reserve separate `kvm-lab` disk paths and optional SSH configuration.
-- [ ] Choose the Pop!\_OS version for the lab.
-- [ ] Confirm a usable Ubuntu Server ISO.
-- [ ] Create `kvm-lab` with host-passthrough CPU mode.
-- [ ] Verify KVM acceleration inside it.
-- [ ] Configure separate network subnets.
-- [ ] Back up the clean lab.
-- [ ] Test fresh installation, preservation, Waypipe and cleanup in that order.
+- [x] Physical CPU supports VT-x and EPT.
+- [x] Nested KVM is enabled on the physical host (`Y`).
+- [ ] Back up work and inspect the outer VM's CPU configuration.
+- [ ] Check RAM and free storage on both layers.
+- [ ] Install KVM packages inside the outer VM.
+- [ ] Verify `kvm-ok` succeeds inside the outer VM.
+- [ ] Configure a non-overlapping nested network.
+- [ ] Provision using the no-GPU guide and smaller resource settings.
+- [ ] Validate installation, preservation, optional graphics and cleanup.

@@ -20,5 +20,5 @@ scripts.my-zen-notes = "my_zen_notes:main"
 dev = [
   "mdformat>=1",
   "mdformat-gfm>=1",
-  "prek>=0.6.0",
+  "prek>=0.6",
 ]

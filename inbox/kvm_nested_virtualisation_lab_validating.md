@@ -185,7 +185,10 @@ ls -l /dev/kvm
 kvm-ok
 ```
 
-if inside herdr, run
+If `groups` still doesn't show `libvirt` inside herdr, its long-lived
+session may still have the group list from before `usermod`. Start a subshell
+with the `libvirt` group so `virsh` can access the system libvirt socket
+without `sudo`, then rerun the `virsh` check there:
 
 ```bash
 newgrp libvirt
@@ -217,10 +220,27 @@ networks used by the outer VM.
 Inside the **outer VM**, inspect its libvirt network:
 
 ```bash
-sudo virsh --connect qemu:///system net-list --all
-sudo virsh --connect qemu:///system net-dumpxml default
+virsh --connect qemu:///system net-list --all
+virsh --connect qemu:///system net-dumpxml default
 ip route
 ```
+
+Example `ip route` output with separate upstream and nested networks:
+
+```text
+default via 192.168.122.1 dev enp1s0 proto dhcp src 192.168.122.168 metric 100
+192.168.122.0/24 dev enp1s0 proto kernel scope link src 192.168.122.168 metric 100
+192.168.122.1 dev enp1s0 proto dhcp scope link src 192.168.122.168 metric 100
+192.168.123.0/24 dev virbr0 proto kernel scope link src 192.168.123.1 linkdown
+```
+
+Here, `enp1s0` connects the outer VM to the upstream `192.168.122.0/24`
+network; `virbr0` provides the nested VMs' gateway at `192.168.123.1` on
+`192.168.123.0/24`. These subnets do not overlap. `linkdown` on `virbr0` is
+normal when no running guests are attached and does not, by itself, mean the
+libvirt network is inactive. Check its state with `net-list --all` above.
+If `default` is active and these subnets do not overlap any LAN or VPN routes,
+skip the stop/edit/start steps below; no network restart is needed.
 
 For a newly installed inner hypervisor with no dependent VMs, change its
 `default` network if it overlaps the physical host's network:
@@ -228,16 +248,16 @@ For a newly installed inner hypervisor with no dependent VMs, change its
 1. If active, stop the network **inside the outer VM**:
 
    ```bash
-   sudo virsh --connect qemu:///system net-destroy default
+   virsh --connect qemu:///system net-destroy default
    ```
 
-1. Edit its persistent definition:
+2. Edit its persistent definition:
 
    ```bash
-   sudo virsh --connect qemu:///system net-edit default
+   virsh --connect qemu:///system net-edit default
    ```
 
-1. Change the gateway and DHCP range together, preserving the rest of the XML:
+3. Change the gateway and DHCP range together, preserving the rest of the XML:
 
    ```xml
    <ip address='192.168.123.1' netmask='255.255.255.0'>
@@ -247,11 +267,11 @@ For a newly installed inner hypervisor with no dependent VMs, change its
    </ip>
    ```
 
-1. Start it and enable automatic startup:
+4. Start it and enable automatic startup:
 
    ```bash
-   sudo virsh --connect qemu:///system net-start default
-   sudo virsh --connect qemu:///system net-autostart default
+   virsh --connect qemu:///system net-start default
+   virsh --connect qemu:///system net-autostart default
    ```
 
 If the network is missing or already serves other VMs, resolve that separately
@@ -372,15 +392,15 @@ After fresh installation passes:
 
 1. Inside the **nested VM**, create a file under `/home` and record its checksum
    and numeric ownership outside that VM.
-1. From the **outer VM**, shut down the nested VM and confirm it is stopped.
-1. Back up the nested data image while stopped.
-1. From the **outer VM**, remove only the nested domain definition and NVRAM
+2. From the **outer VM**, shut down the nested VM and confirm it is stopped.
+3. Back up the nested data image while stopped.
+4. From the **outer VM**, remove only the nested domain definition and NVRAM
    using no-GPU section 12.4. Retain its images.
-1. Use **Attach Without Wiping** from section 5.5. Keep the same user,
+5. Use **Attach Without Wiping** from section 5.5. Keep the same user,
    credentials, metadata, image paths and disk serials.
-1. Regenerate the seed ISO, including permissions.
-1. Recreate the nested VM using the same data image and smaller resource sizes.
-1. Verify the file checksum, ownership and user access after installation.
+6. Regenerate the seed ISO, including permissions.
+7. Recreate the nested VM using the same data image and smaller resource sizes.
+8. Verify the file checksum, ownership and user access after installation.
 
 Verify any changed SSH host key before updating the appropriate known-hosts
 entry. Never apply these reinstall steps to the outer VM on the physical host.

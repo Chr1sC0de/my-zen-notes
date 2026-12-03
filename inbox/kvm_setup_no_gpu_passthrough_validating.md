@@ -212,19 +212,19 @@ connection.
 Inspect the available libvirt networks:
 
 ```bash
-sudo virsh --connect qemu:///system net-list --all
+virsh --connect qemu:///system net-list --all
 ```
 
 If the `default` network exists but is inactive, start it:
 
 ```bash
-sudo virsh --connect qemu:///system net-start default
+virsh --connect qemu:///system net-start default
 ```
 
 Configure the network to start automatically:
 
 ```bash
-sudo virsh --connect qemu:///system net-autostart default
+virsh --connect qemu:///system net-autostart default
 ```
 
 The default libvirt network provides NAT networking, DHCP and DNS resolution for

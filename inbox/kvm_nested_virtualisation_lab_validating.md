@@ -185,6 +185,12 @@ ls -l /dev/kvm
 kvm-ok
 ```
 
+if inside herdr, run
+
+```bash
+newgrp libvirt
+```
+
 Expect `vmx` and `KVM acceleration can be used`. **Stop if acceleration is
 unavailable inside the outer VM.** Check its CPU configuration before
 proceeding.

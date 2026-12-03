@@ -141,8 +141,10 @@ its guest. Run these commands **inside the outer VM**, matching no-GPU section
 
 ```bash
 sudo apt update
+# note: qemu-system-x86 will be used inside the VM
 sudo apt install -y \
-  qemu-kvm \
+  qemu-system-x86 \
+  qemu-utils \
   libvirt-daemon-system \
   libvirt-clients \
   virt-manager \

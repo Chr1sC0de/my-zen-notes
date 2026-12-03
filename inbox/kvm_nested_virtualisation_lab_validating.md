@@ -141,7 +141,7 @@ its guest. Run these commands **inside the outer VM**, matching no-GPU section
 
 ```bash
 sudo apt update
-# note: qemu-system-x86 will be used inside the VM
+# note: qemu-system-x86 is an alternative
 sudo apt install -y \
   qemu-system-x86 \
   qemu-utils \

@@ -119,6 +119,18 @@ sudo apt update
 
 Install the required virtualisation packages:
 
+> [!note]
+> Package qemu-kvm is a virtual package provided by:
+>  qemu-system-x86-hwe 1:10.2.1+ds-1ubuntu4.4 (= 1:10.2.1+ds-1ubuntu4.4)
+>  qemu-system-x86 1:10.2.1+ds-1ubuntu3.4 (= 1:10.2.1+ds-1ubuntu3.4)
+>  qemu-system-x86 is Ubuntu’s standard QEMU package for your release.                                                                                                                                                                                                  
+>
+> qemu-system-x86-hwe is the Virtualization Hardware Enablement variant. 
+> It’s a separate package track that brings virtualization updates from 
+> newer Ubuntu releases back to an LTS. Choose it if you need a specific fix 
+> or feature it provides, or if you’re already 
+> using Ubuntu’s HWE virtualization stack.                                                                                                                                                                                                                             
+
 ```bash
 sudo apt install -y \
   qemu-kvm \

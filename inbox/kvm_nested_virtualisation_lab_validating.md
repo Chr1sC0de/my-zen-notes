@@ -441,15 +441,3 @@ credentials or configuration are reused, do not delete them during cleanup.
 Do not uninstall libvirt, revert GPU binding or restore an entire outer-VM
 backup merely to clean up the nested VM. Restoring the outer backup would also
 roll back development work made since that backup.
-
-## Next Steps
-
-- [x] Physical CPU supports VT-x and EPT.
-- [x] Nested KVM is enabled on the physical host (`Y`).
-- [ ] Back up work and inspect the outer VM's CPU configuration.
-- [ ] Check RAM and free storage on both layers.
-- [ ] Install KVM packages inside the outer VM.
-- [ ] Verify `kvm-ok` succeeds inside the outer VM.
-- [ ] Configure a non-overlapping nested network.
-- [ ] Provision using the no-GPU guide and smaller resource settings.
-- [ ] Validate installation, preservation, optional graphics and cleanup.

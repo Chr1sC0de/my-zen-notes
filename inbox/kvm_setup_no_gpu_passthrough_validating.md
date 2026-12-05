@@ -472,7 +472,7 @@ sudo curl --fail --location \
 Verify the downloaded server ISO:
 
 ```bash
-grep 'ubuntu-26.04.1-live-server-amd64.iso$' SHA256SUMS \
+grep 'ubuntu-26.04.1-live-server-amd64.iso' SHA256SUMS \
   | sha256sum --check
 ```
 

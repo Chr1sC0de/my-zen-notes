@@ -11,11 +11,6 @@ Physical host — existing Pop!_OS KVM host (L0)
     └── Nested VM — created using the same setup guide (L2)
 ```
 
-`dev` and `dev-test` are simply naming choices, not different configurations.
-This document uses **`dev` throughout**, matching the source guides. You may
-choose `dev-test` instead and use that name consistently for the VM being
-provisioned.
-
 Both layers can have a VM named `dev`: they belong to separate libvirt
 instances. Identical disk paths also refer to different files on each layer's
 filesystem, provided you have not shared those storage directories between

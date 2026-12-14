@@ -5,12 +5,13 @@ requires = [ "uv-build>=0.13.10,<0.14" ]
 [project]
 name = "my-zen-notes"
 version = "0.1.0"
-description = "Add your description here"
+description = "Zen notes and a CLI for parsing raw data"
 readme = "README.md"
 authors = [ { name = "Chris Mamon", email = "chris.mamon@aemo.com.au" } ]
-requires-python = ">=3.15"
+requires-python = ">=3.14"
 classifiers = [
   "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
 ]
 dependencies = []
@@ -21,4 +22,18 @@ dev = [
   "mdformat>=1",
   "mdformat-gfm>=1",
   "prek>=0.6",
+  "pyproject-fmt>=2.31.4",
+  "ruff>=0.17.6",
+  "ty>=1",
+  "yamllint>=1.38",
 ]
+
+[tool.ruff]
+lint.extend-select = [ "ANN", "PYI" ]
+lint.preview = true
+
+[tool.ty]
+rules.dynamic-function-decorator-return = "error"
+rules.missing-type-argument = "error"
+rules.possibly-unresolved-reference = "warn"
+rules.unsound-return = "error"

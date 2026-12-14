@@ -12,7 +12,7 @@ repos:
     hooks:
       - id: yamllint
         name: yamllint
-        entry: yamllint
+        entry: uv run --locked yamllint
         language: system
         args:
           - '-d'
@@ -21,7 +21,23 @@ repos:
           - yaml
       - id: mdformat
         name: mdformat
-        entry: mdformat
+        entry: uv run --locked mdformat
         language: system
         types:
           - markdown
+      - id: pyproject-fmt
+        name: pyproject-fmt
+        entry: uv run --locked pyproject-fmt
+        language: system
+        files: ^pyproject\.toml$
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --locked ruff check
+        language: system
+        types_or: [python, pyi]
+      - id: ty-check
+        name: ty check
+        entry: uv run --locked ty check --error-on-warning
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false

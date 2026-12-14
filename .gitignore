@@ -1,2 +1,15 @@
 # ignore things in raw as they can be very large
 raw
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.env
+*.log

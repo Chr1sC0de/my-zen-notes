@@ -1,34 +1,26 @@
-# Welcome to ZenNotes
+---
+id: welcome
+aliases: []
+tags: []
+---
+# Notes index
 
-ZenNotes is a **file-based** markdown notes app made for focus and deep work.
-Every note is a plain `.md` file in your vault, yours to keep, sync, and version
-however you like.
+## Virtualization
 
-## What you get
+- [VM compatibility check](vm_compatibility_check.md)
+- [KVM setup without GPU passthrough](kvm_setup_no_gpu_passthrough_validating.md)
+- [KVM setup with GPU passthrough](kvm_setup_with_gpu_passthrough_not_validated.md)
+- [Nested KVM lab](kvm_nested_virtualisation_lab_validating.md)
+- [Initial Proxmox VE setup](proxmox_initial_setup_without_subscription.md)
 
-- **GitHub-flavored markdown**: tables, task lists, footnotes, strikethrough
-- **Wiki links**: jump between notes with \[[double brackets]\]
-- **Tags**: write a hashtag like `#project` in any note and it appears in the
-  sidebar
-- **Math**: inline like $e^{i\\pi}+1=0$ or as blocks
-- **Callouts**: Obsidian-style `> [!note]` blocks
-- **Mermaid diagrams**: code-fenced \`\`\`mermaid blocks render inline
-- **Full-text search**: press `Space s t` in Vim mode, or run **Search Text in
-  Vault** from the command palette
+## System setup
 
-## Try it
+- [Installing Brave on PopOS](installing_brave_on_popos.md)
+- [Install Neovim globally](install_neovim_globally.md)
+- [Mounting a hard drive at `/home`](mounting_a_hard_drive_as_home.md)
 
-- [ ] Write your first note
-- [ ] Link to \[[another note]\]
+## Developer tools
 
-> [!tip] Press the + button in the sidebar to create a new note. Your changes
-> save automatically.
-
-```js
-// Syntax-highlighted code blocks just work
-function hello(name) {
-  return `Hello, ${name}!`
-}
-```
-
-Enjoy the quiet.
+- [Setting up the GitHub CLI](setting_up_the_gh_cli.md)
+- [Managing mdformat and its extensions](managing_mdformat.md)
+- [Pyinfra CLI launch configuration](pyinfra_cli_launch.md)

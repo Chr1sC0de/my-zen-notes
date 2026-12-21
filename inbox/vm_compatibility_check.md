@@ -1,3 +1,8 @@
+---
+id: vm_compatibility_check
+aliases: []
+tags: []
+---
 # VM Compatibility Check
 
 The following command can be used to perform a VM compatibility check

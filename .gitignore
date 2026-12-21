@@ -1,3 +1,6 @@
+# Legacy ZenNotes state
+/.zennotes/
+
 # ignore things in raw as they can be very large
 raw
 

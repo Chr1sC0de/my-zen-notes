@@ -1,7 +1,21 @@
 # My Zen Notes
 
-This repository holds notes and a Python CLI for parsing raw data. Files placed
-in `raw/` are ignored by Git.
+This repository holds a Markdown notes vault and a Python CLI for parsing raw
+data. Files placed in `raw/` are ignored by Git.
+
+## Notes in Neovim
+
+With [obsidian.nvim](https://github.com/obsidian-nvim/obsidian.nvim) configured
+to use `OBSIDIAN_VAULT`, run this from the repository root:
+
+```sh
+OBSIDIAN_VAULT="$PWD" nvim inbox/welcome.md
+```
+
+The repository root is the vault. Use `:Obsidian new` to create a note in
+`inbox/`, `:Obsidian today` for `daily-notes/YYYY-MM-DD.md`, and
+`:Obsidian search` to search the vault. Use relative Markdown links so they also
+work on GitHub. Obsidian Desktop is not required.
 
 ## Parse raw data
 
